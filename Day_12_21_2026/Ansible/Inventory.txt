@@ -1,0 +1,114 @@
+cat inventory.ini 
+[webservers]
+localhost ansible_connection=local
+[ec2-user@ip-172-31-24-138 ansible-practice]$ vi inventory.ini 
+[ec2-user@ip-172-31-24-138 ansible-practice]$ vi inventory.ini 
+[ec2-user@ip-172-31-24-138 ansible-practice]$ ansible -i inventory.ini webservers --list-hosts
+  hosts (2):
+    web01
+    ansible_user=ec2-user
+[ec2-user@ip-172-31-24-138 ansible-practice]$ vi inventory.ini 
+[ec2-user@ip-172-31-24-138 ansible-practice]$ ansible -i inventory.ini webservers --list-hosts
+  hosts (1):
+    web01
+[ec2-user@ip-172-31-24-138 ansible-practice]$ vi inventory.ini 
+[ec2-user@ip-172-31-24-138 ansible-practice]$ ansible -i inventory.ini webservers --list-hosts
+  hosts (2):
+    web01
+    ansible_user=ec2-user
+[ec2-user@ip-172-31-24-138 ansible-practice]$ cat inventory.ini 
+[webservers]
+web01 ansible_host=172.31.24.138 
+ansible_user=ec2-user
+[ec2-user@ip-172-31-24-138 ansible-practice]$ vi inventory.ini 
+[ec2-user@ip-172-31-24-138 ansible-practice]$ ansible -i inventory.ini webservers --list-hosts
+  hosts (1):
+    172.31.24.138
+[ec2-user@ip-172-31-24-138 ansible-practice]$ vi inventory.ini 
+
+[ec2-user@ip-172-31-24-138 ansible-practice]$ ansible -i inventory.ini webservers --list-hosts
+
+danish ansible_host=172.31.2.138
+
+[ec2-user@ip-172-31-24-138 ansible-practice]$ cat inventory.ini 
+[webservers]
+198.148.118.68
+198.148.118.129
+198.148.118.150
+198.148.118.175
+
+[load_balancers]
+198.148.118.100
+198.148.118.200
+
+[db_servers]
+198.148.118.50
+198.148.118.60
+[ec2-user@ip-172-31-24-138 ansible-practice]$ 
+ansible -i inventory.ini load_balancers --list-hosts
+  hosts (2):
+    198.148.118.100
+    198.148.118.200
+[ec2-user@ip-172-31-24-138 ansible-practice]$ 
+
+ansible -i inventory.ini all --list-hosts
+  hosts (8):
+    198.148.118.68
+    198.148.118.129
+    198.148.118.150
+    198.148.118.175
+    198.148.118.100
+    198.148.118.200
+    198.148.118.50
+    198.148.118.60
+[ec2-user@ip-172-31-24-138 ansible-practice]$ 
+
+
+control node (ansible;inventory;playbook)
+ansible inventory
+Are the ips present inside inventory are valid or not?
+ping ip
+data recieved
+
+ansible ping pong should be successful between control node and managed nodes
+
+CONNECTIVITY TEST:
+
+ansible localhost -i localhost, -c local -m ping
+
+ansible --> you are waking up the ansible command to run.
+ansible   --> control node ()
+localhost --> target machine ()
+-c local  --> use local connection ()
+-m ping   --> Hi
+
+expected resposne if everything is fine: pong (Hello)
+
+[ec2-user@ip-172-31-24-138 ansible-practice]$ ansible localhost -i localhost, -c local -m ping
+[WARNING]: Platform linux on host localhost is using the discovered Python interpreter at /usr/bin/python3.9, but future installation of another
+Python interpreter could change the meaning of that path. See https://docs.ansible.com/ansible-
+core/2.15/reference_appendices/interpreter_discovery.html for more information.
+localhost | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.9"
+    },
+    "changed": false,
+    "ping": "pong"
+	
+	
+	ansible localhost -i 198.148.118.68, -c local -m ping
+localhost | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+	
+	
+
+git clone 	https://github.com/praveenkumarilla4git/Ansible_Notes.git
+Ansible_Notes
+.git
+cd Ansible_Notes
+ls
+git pull
+
+
+

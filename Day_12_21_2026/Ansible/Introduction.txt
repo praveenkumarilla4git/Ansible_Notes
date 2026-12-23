@@ -1,0 +1,195 @@
+Company
+DevOps Engineer
+Task
+add a user
+100 machines 
+
+Day 1
+useradd $1
+cat /etc/passwd
+vi /etc/passwd
+chmod +x
+useradd Kiran
+useradd ....
+================
+adduser.sh
+sh adduser.sh karan
+
+We are heading towards Automation  --> ANSIBLE
+
+What is Ansible?
+ANSIBLE DevOps Tool. Which is an open - source Information Technology Automation tool used to 
+1. Automate Configuration Management, 
+2. Application Deployment, 
+3. Infrastructure Provisioning workflows and repetitive administrative tasks.
+
+Phase 1:
+1. 100 Ips ip_list.txt
+2. File configuration.sh
+<linux commands>
+pip install git
+pip install python
+
+Phase 2:
+Deployment 
+
+Server --> Application Code --> End Users accessible.
+
+DEV QA UAT PREPROD PROD 
+
+1
+2
+3
+4
+5
+
+
+Your Responsibility --> Use ansible to do the below:
+1. Create a user on all 10 servers.
+2. Install and git, python and configure Nginx.
+3. Restart services.
+4. Update configuration files.
+5. Check disk utilization.
+6. Apply security patches.
+
+11 machines --> 1 ANSIBLE MASTER node --> 10 ansible not required SLAVES --> IP list --> Inventory
+ANSIBLE --> Installed or not installed --> does not matter
+ANSIBLE --> Agentless
+
+Control Node machine:
+It is the central command hub where Ansible is installed. It executes playbooks and orchestrates actions across managed nodes.
+
+Inventory:
+The list of managed nodes/assets/machines/slaves including hosts and groups.
+
+Playbooks
+a simple text file (in YAML format) that lists step-by-step tasks to set up and manage computers or servers automatically
+
+Yet Another Mark up Language
+
+
+Important Concepts:
+Ansible is agentless: normally, you do not install an Ansible on managed Linux machines.
+Ansible connects to Linux managed nodes using SSH.
+It uses and inventory to identify managed servers (publicips).
+master public ip --> ansible
+Inventory
+inventory.ini
+[Dev]
+publicip1
+publicip2
+publicip3
+[QA]
+publicip4
+publicip5
+publicip6
+[UAT]
+publicip7
+publicip8
+publicip9
+[PROD]
+publicip10
+what is a managed machine?
+ssh -i <privatekey> <username>@<publicip>
+
+
+It uses playbooks written in YAML to define automation tasks.
+Control Nodes:
+1. ANSIBLE
+2. Inventory
+3. Playbook
+
+whoami
+hostname
+cat /etc/os-release
+
+[ec2-user@ip-172-31-24-138 ~]$ whoami
+ec2-user
+[ec2-user@ip-172-31-24-138 ~]$ hostname
+ip-172-31-24-138.ec2.internal
+[ec2-user@ip-172-31-24-138 ~]$ cat /etc/os-release 
+NAME="Amazon Linux"
+VERSION="2023"
+ID="amzn"
+ID_LIKE="fedora"
+VERSION_ID="2023"
+PLATFORM_ID="platform:al2023"
+PRETTY_NAME="Amazon Linux 2023.12.20261219"
+ANSI_COLOR="0;33"
+CPE_NAME="cpe:2.3:o:amazon:amazon_linux:2023"
+HOME_URL="https://aws.amazon.com/linux/amazon-linux-2023/"
+DOCUMENTATION_URL="https://docs.aws.amazon.com/linux/"
+SUPPORT_URL="https://aws.amazon.com/premiumsupport/"
+BUG_REPORT_URL="https://github.com/amazonlinux/amazon-linux-2023"
+VENDOR_NAME="AWS"
+VENDOR_URL="https://aws.amazon.com/"
+SUPPORT_END="2029-06-30"
+[ec2-user@ip-172-31-24-138 ~]$ 
+
+We confirm that our ec2 is in good and healthy.
+
+Now
+
+which ansible
+
+[ec2-user@ip-172-31-24-138 ~]$ which ansible
+/usr/bin/which: no ansible in (/home/ec2-user/.local/bin:/home/ec2-user/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin)
+
+interactive:
+sudo dnf install ansible-core
+non interactive:
+sudo dnf install ansible-core -y
+
+[ec2-user@ip-172-31-24-138 ~]$ which ansible
+/usr/bin/ansible
+[ec2-user@ip-172-31-24-138 ~]$ 
+
+[ec2-user@ip-172-31-24-138 ~]$ ansible --version
+ansible [core 2.15.3]
+  config file = None
+  configured module search path = ['/home/ec2-user/.ansible/plugins/modules', '/usr/share/ansible/plugins/modules']
+  ansible python module location = /usr/lib/python3.9/site-packages/ansible
+  ansible collection location = /home/ec2-user/.ansible/collections:/usr/share/ansible/collections
+  executable location = /usr/bin/ansible
+  python version = 3.9.25 (main, Nov 17 2026, 00:00:00) [GCC 11.5.0 20240719 (Red Hat 11.5.0-5)] (/usr/bin/python3.9)
+  jinja version = 3.1.4
+  libyaml = True
+  
+  
+  ********************
+  so my control node = 54.92.217.243
+  ********************
+[ec2-user@ip-172-31-24-138 ~]$ sudo dnf install ansible-core=2.15.3 if you need any predefined particular version to be installed.
+
+
+[ec2-user@ip-172-31-24-138 ~]$ sudo dnf install ansible-core -y
+Last metadata expiration check: 0:00:49 ago on Tue Dec 22 04:12:02 2026.
+Package ansible-core-2.15.3-1.amzn2023.0.14.x86_64 is already installed.
+Dependencies resolved.
+Nothing to do.
+Complete!
+
+[ec2-user@ip-172-31-24-138 ~]$ pwd
+/home/ec2-user
+[ec2-user@ip-172-31-24-138 ~]$ touch inventory.ini
+[ec2-user@ip-172-31-24-138 ~]$ mkdir ansible-practice
+[ec2-user@ip-172-31-24-138 ~]$ cd ansible-practice/
+[ec2-user@ip-172-31-24-138 ansible-practice]$ mv ../inventory.ini .
+[ec2-user@ip-172-31-24-138 ansible-practice]$ ls
+inventory.ini
+[ec2-user@ip-172-31-24-138 ansible-practice]$ vi inventory.ini
+
+################################################################
+[ec2-user@ip-172-31-24-138 ansible-practice]$ cat inventory.ini 
+[webservers]
+localhost ansible_connection=local
+[ec2-user@ip-172-31-24-138 ansible-practice]$ 
+[ec2-user@ip-172-31-24-138 ansible-practice]$ ansible -i inventory.ini webservers --list-hosts
+  hosts (1):
+    localhost
+##################################################################
+
+
+
+
+

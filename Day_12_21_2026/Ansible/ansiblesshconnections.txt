@@ -1,0 +1,36 @@
+sudo dnf install ansible-core -y
+ansible --version
+ansible [core 2.15.3]
+
+
+Control node:	172.31.7.231
+User:			ec2-user
+OS:				Amazon Linux 2023
+Ansible Core:	2.15.3
+
+ls -la ~/.ssh/
+cd .ssh/
+cat authorized_keys
+ssh-keygen -t rsa -b 4096 -f ansible_key
+private key:	ansible_key
+public key:		ansible_key.pub
+
+Control node:	172.31.7.231 | Ansible Core:	2.15.3
+Managed Node 1:	172.31.9.59 | No ansible in this machine
+
+inventory.ini
+[webservers]
+managednode1 ansible_host=172.31.9.59 ansible_user=ec2-user ansible_ssh_private_key_file=/home/ec2-user/.ssh/ansible_key
+
+ansible webservers -i inventory.ini -m ping
+[ec2-user@ip-172-31-7-231 ansible-practice]$ ansible webservers -i inventory.ini -m ping
+[WARNING]: Platform linux on host managednode1 is using the discovered Python interpreter at /usr/bin/python3.9, but future installation of another
+Python interpreter could change the meaning of that path. See https://docs.ansible.com/ansible-
+core/2.15/reference_appendices/interpreter_discovery.html for more information.
+managednode1 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.9"
+    },
+    "changed": false,
+    "ping": "pong"
+}
