@@ -1,0 +1,377 @@
+# ANSIBLE PRACTICAL LAB
+## Control Node, Managed Nodes, Inventory and Ad-hoc Commands
+
+### Objective
+
+In this lab, we will configure one Ansible Control Node and three Managed Nodes on AWS EC2.
+
+By the end of this exercise, we will be able to:
+
+1. Configure the Control Node.
+2. Launch three Managed Nodes.
+3. Configure SSH connectivity.
+4. Install and verify Ansible.
+5. Create an Ansible inventory.
+6. Test connectivity with Ansible.
+7. Execute ad-hoc commands on managed machines.
+
+---
+
+## 1. Lab Architecture
+
+We will use four Amazon Linux 2023 EC2 instances.
+
+| Machine | Purpose | Quantity |
+|---|---|---:|
+| Control Node | Runs Ansible | 1 |
+| Managed Nodes | Receive automation commands | 3 |
+
+**Important concepts**
+
+- Ansible is installed only on the Control Node.
+- Ansible does not need to be installed on Managed Nodes.
+- Ansible connects to Linux Managed Nodes through SSH.
+- The inventory file contains the details of the Managed Nodes.
+
+## 2. Prerequisites – SSH Key Pair
+
+Before starting, make sure you already have:
+
+- An SSH key pair generated on your local computer.
+- The corresponding public key imported into AWS EC2.
+- The matching private key available securely for SSH authentication.
+
+We will use this existing key pair throughout the lab.
+
+**Do not generate another key pair for this exercise.**
+
+Never upload or commit your private key to Git.
+
+## 3. Launch the Control Node
+
+1. Open AWS Management Console.
+2. Navigate to EC2 → Instances.
+3. Select Launch instances.
+4. Enter the instance name:
+
+   `Ansible-Control-Node`
+
+5. Select Amazon Linux 2023 as the AMI.
+6. Select an appropriate instance type, such as `t3.micro` if eligible.
+7. Under Key pair, select your existing imported key pair.
+8. Configure the network:
+   - Allow SSH traffic on port 22.
+   - Restrict SSH access to your own IP where possible.
+9. Configure storage using the default lab requirement.
+10. Launch the instance.
+
+Once the instance is running, note its private IP address.
+
+This machine will be our Ansible Control Node.
+
+Connect to it using SSH or EC2 Instance Connect.
+
+## 4. Verify the Control Node
+
+Run the following commands:
+
+```bash
+whoami
+hostname
+hostname -I
+cat /etc/os-release
+```
+
+Confirm that:
+
+- The login user is `ec2-user`.
+- The operating system is Amazon Linux 2023.
+- The instance is running properly.
+
+## 5. Install Ansible
+
+Update the package information and install Ansible Core:
+
+```bash
+sudo dnf install ansible-core -y
+```
+
+Verify the installation:
+
+```bash
+which ansible
+ansible --version
+```
+
+Expected result:
+
+```text
+ansible [core 2.15.3]
+```
+
+The exact version may differ depending on the available package repository.
+
+## 6. Prepare the SSH Private Key on the Control Node
+
+Ansible needs the matching private key to connect to the Managed Nodes.
+
+Make sure the existing private key is securely available on the Control Node under:
+
+```text
+/home/ec2-user/.ssh/
+```
+
+For this lab, we will refer to the private key as:
+
+```text
+/home/ec2-user/.ssh/ansible_key
+```
+
+If your existing key has a different filename, use that actual filename consistently in the commands below.
+
+Set the correct permissions:
+
+```bash
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/ansible_key
+```
+
+Verify:
+
+```bash
+ls -l ~/.ssh/
+```
+
+Do not copy the private key into the Git repository or share it with other students.
+
+## 7. Launch Three Managed Nodes
+
+Now we will create three Managed Nodes together.
+
+1. Navigate to EC2 → Instances.
+2. Select Launch instances.
+3. Under Name and tags, enter:
+
+   `Ansible-Managed-Node`
+
+4. Select Amazon Linux 2023.
+5. Select the same existing imported key pair used for the Control Node.
+6. Configure the network:
+   - Allow SSH traffic on port 22.
+   - Allow SSH from the Control Node's security group.
+7. Configure storage using the default lab requirement.
+8. Under Number of instances, enter:
+
+   `3`
+
+9. Launch the instances.
+
+AWS will create three separate EC2 instances.
+
+Wait until all three instances are running and have passed their status checks.
+
+### Important network configuration
+
+The Managed Nodes must allow SSH connections from the Control Node.
+
+For the lab, configure the Managed Nodes' security group to allow inbound TCP port 22 from the Control Node's security group.
+
+Avoid opening SSH access to the entire internet.
+
+## 8. Collect Managed Node Private IP Addresses
+
+Open the EC2 Instances page.
+
+Identify the three Managed Nodes and note their private IPv4 addresses.
+
+Example:
+
+```text
+Managed Node 1: 172.31.9.59
+Managed Node 2: 172.31.12.236
+Managed Node 3: 172.31.12.56
+```
+
+These are example addresses. Use the actual private IP addresses assigned to your instances.
+
+## 9. Create the Ansible Practice Directory
+
+On the Control Node:
+
+```bash
+mkdir -p ~/ansible-practice
+cd ~/ansible-practice
+```
+
+Create the inventory file:
+
+```bash
+vi inventory.ini
+```
+
+Add the following configuration:
+
+```ini
+[load_balancers]
+managednode1 ansible_host=172.31.9.59
+managednode2 ansible_host=172.31.12.236
+managednode3 ansible_host=172.31.12.56
+
+[load_balancers:vars]
+ansible_user=ec2-user
+ansible_ssh_private_key_file=/home/ec2-user/.ssh/ansible_key
+```
+
+Replace the example IP addresses with the actual private IP addresses of your three Managed Nodes.
+
+Save and exit:
+
+```text
+Esc
+:wq
+Enter
+```
+
+Verify the inventory:
+
+```bash
+cat inventory.ini
+```
+
+## 10. Verify the Inventory
+
+Run:
+
+```bash
+ansible -i inventory.ini load_balancers --list-hosts
+```
+
+Expected result:
+
+```text
+hosts (3):
+  managednode1
+  managednode2
+  managednode3
+```
+
+This confirms that Ansible has identified all three hosts in the inventory group.
+
+## 11. Test Ansible Connectivity
+
+Run:
+
+```bash
+ansible load_balancers -i inventory.ini -m ping
+```
+
+Expected result:
+
+```text
+managednode1 | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+}
+
+managednode2 | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+}
+
+managednode3 | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+}
+```
+
+The Python interpreter discovery warning may appear. It is informational and does not necessarily indicate a failure.
+
+**What did we verify?**
+
+- Ansible can read the inventory.
+- SSH authentication is working.
+- The Control Node can communicate with all three Managed Nodes.
+- The Managed Nodes have a usable Python interpreter for Ansible modules.
+
+## 12. Execute Ad-hoc Commands
+
+An ad-hoc command allows us to execute a task on managed machines without creating a playbook.
+
+### Task 1 – Find the hostname
+
+```bash
+ansible load_balancers -i inventory.ini -m command -a "hostname"
+```
+
+This retrieves the hostname from all three Managed Nodes.
+
+### Task 2 – Find the IP address
+
+```bash
+ansible load_balancers -i inventory.ini -m command -a "hostname -I"
+```
+
+This retrieves the IP addresses configured on each Managed Node.
+
+### Task 3 – Install Git
+
+```bash
+ansible load_balancers -i inventory.ini -m command -a "sudo dnf install git -y"
+```
+
+This executes the Git installation command on all three Managed Nodes.
+
+Verify the installation:
+
+```bash
+ansible load_balancers -i inventory.ini -m command -a "git --version"
+```
+
+Expected result:
+
+```text
+git version 2.x.x
+```
+
+The exact version may vary.
+
+---
+
+## 13. Final Verification
+
+At this point, confirm the following:
+
+- [ ] One Control Node is running.
+- [ ] Three Managed Nodes are running.
+- [ ] Ansible is installed on the Control Node.
+- [ ] The inventory contains all three Managed Nodes.
+- [ ] SSH connectivity is working.
+- [ ] Ansible ping returns `pong` from all three nodes.
+- [ ] Hostname command executes successfully.
+- [ ] IP address command executes successfully.
+- [ ] Git is installed on all three Managed Nodes.
+
+## 14. Lab Cleanup – Terminate All EC2 Instances
+
+**Important: Complete this step after finishing the lab.**
+
+To avoid unnecessary AWS charges:
+
+1. Navigate to EC2 → Instances.
+2. Identify the Control Node.
+3. Identify all three Managed Nodes.
+4. Select all four lab instances.
+5. Choose Instance state → Terminate instance.
+6. Confirm termination.
+
+Wait until all four instances show the terminated state.
+
+Do not terminate other EC2 instances that are being used for separate labs or projects.
+
+---
+
+**Lab Completed**
+
+We have successfully configured an Ansible Control Node, connected three Managed Nodes, created an inventory and executed Ansible ad-hoc commands across the managed infrastructure.
+
+**Next Lab:** Ansible Playbooks and YAML-based Automation.
