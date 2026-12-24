@@ -1,0 +1,71 @@
+Company
+DevOps Engineer
+Task
+add a user
+100 machines 
+
+Day 1
+useradd $1
+cat /etc/passwd
+vi /etc/passwd
+chmod +x
+useradd Kiran
+useradd ....
+================
+adduser.sh
+sh adduser.sh karan
+
+We are heading towards Automation  --> ANSIBLE
+
+What is Ansible?
+ANSIBLE DevOps Tool. Which is an open - source Information Technology Automation tool used to 
+1. Automate Configuration Management, 
+2. Application Deployment, 
+3. Infrastructure Provisioning workflows and repetitive administrative tasks.
+
+Phase 1:
+1. 100 Ips ip_list.txt
+2. File configuration.sh
+<linux commands>
+pip install git
+pip install python
+
+Phase 2:
+Deployment 
+
+Server --> Application Code --> End Users accessible.
+
+DEV QA UAT PREPROD PROD 
+
+1
+2
+3
+4
+5
+
+
+Your Responsibility --> Use ansible to do the below:
+1. Create a user on all 10 servers.
+2. Install and git, python and configure Nginx.
+3. Restart services.
+4. Update configuration files.
+5. Check disk utilization.
+6. Apply security patches.
+
+11 machines --> 1 ANSIBLE MASTER node --> 10 ansible not required SLAVES --> IP list --> Inventory
+ANSIBLE --> Installed or not installed --> does not matter
+ANSIBLE --> Agentless
+
+Control Node machine:
+It is the central command hub where Ansible is installed. It executes playbooks and orchestrates actions across managed nodes.
+
+Inventory:
+The list of managed nodes/assets/machines/slaves including hosts and groups.
+
+Playbooks
+a simple text file (in YAML format) that lists step-by-step tasks to set up and manage computers or servers automatically
+
+Yet Another Mark up Language
+
+
+

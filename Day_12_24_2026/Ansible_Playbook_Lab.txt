@@ -1,0 +1,288 @@
+Node			Private IP		Role
+ControlNode		172.31.4.188	Ansible Control
+ManagedNode1	172.31.8.2		Managed
+ManagedNode2	172.31.12.133	Managed
+ManagedNode3	172.31.4.154	Managed
+
+Ad-hoc commands applied
+chmod 400 ansible_key.pem
+
+ssh -i ansible_key.pem ec2-user@172.31.4.188
+===============================================================================
+Not always necessary just for future use I am doing this:
+Copy the private key to Control Node inside /home/ec2-user/
+scp -i ansible_key.pem ansible_key.pem ec2-user@44.195.32.244:/home/ec2-user/
+===============================================================================
+
+ssh -i ansible_key.pem ec2-user@172.31.4.188
+ssh: connect to host 172.31.4.188 port 22: Connection timed out
+This error came because we are trying to connect the ec2 user using the private ip in the:
+ssh -i ansible_key.pem ec2-user@172.31.4.188
+
+So, we need to access it using public ip.
+ssh -i ansible_key.pem ec2-user@44.195.32.244
+
+=================================================
+I am moving the private key on to some other location like .ssh mv ~/ansible_key.pem ~/.ssh/ansible_key for safety.
+also i have made sure that the permissions levels are given only for user by the below
+chmod 600 ~/.ssh/ansible_key
+=================================================
+
+control node:
+sudo dnf update -y --> updates all the os softwares in the aws ec2-user instance or control node.
+which ansible? to check if ansible is already installed in the newly created control node?
+if no anisble installed then use this commands to install ansible
+sudo dnf install ansible-core -y
+ansible --version
+mkdir -p ~/ansible-practice
+cd ansible-practice
+vi inventory.ini
+in insert mode
+add the below
+
+[load_balancers]
+managednode1 anisble_host=172.31.8.2
+managednode2 anisble_host=172.31.12.133
+managednode3 anisble_host=172.31.4.154
+
+[load_balancers:vars]
+ansible_user=ec2-user
+ansible_ssh_private_key_file=/home/ec2-user/.ssh/ansible_key
+
+- [load_balancers] defines a group containing three managed nodes.
+- ansible_host specifies each node's private IP.
+- [load_balancers:vars] defines SSH settings shared by all three nodes.
+- The private key path tells Ansible which key to use.
+
+[ec2-user@ip-172-31-4-188 ansible-practice]$ cat inventory.ini
+[load_balancers]
+managednode1 ansible_host=172.31.8.2
+managednode2 ansible_host=172.31.12.133
+managednode3 ansible_host=172.31.4.154
+
+[load_balancers:vars]
+ansible_user=ec2-user
+ansible_ssh_private_key_file=/home/ec2-user/.ssh/ansible_key
+[ec2-user@ip-172-31-4-188 ansible-practice]$
+
+[ec2-user@ip-172-31-4-188 ansible-practice]$ ansible -i inventory.ini load_balancers --list-hosts
+  hosts (3):
+    managednode1
+    managednode2
+    managednode3
+[ec2-user@ip-172-31-4-188 ansible-practice]$
+[ec2-user@ip-172-31-4-188 ansible-practice]$ ansible -i inventory.ini load_balancers -m ping
+
+########################################################################################
+[WARNING]: Platform linux on host managednode1 is using the discovered Python interpreter at /usr/bin/python3.9, but future installation of another Python interpreter could change the
+meaning of that path. See https://docs.ansible.com/ansible-core/2.15/reference_appendices/interpreter_discovery.html for more information.
+managednode1 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.9"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[WARNING]: Platform linux on host managednode3 is using the discovered Python interpreter at /usr/bin/python3.9, but future installation of another Python interpreter could change the
+meaning of that path. See https://docs.ansible.com/ansible-core/2.15/reference_appendices/interpreter_discovery.html for more information.
+managednode3 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.9"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[WARNING]: Platform linux on host managednode2 is using the discovered Python interpreter at /usr/bin/python3.9, but future installation of another Python interpreter could change the
+meaning of that path. See https://docs.ansible.com/ansible-core/2.15/reference_appendices/interpreter_discovery.html for more information.
+managednode2 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.9"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+############################################################################
+[ec2-user@ip-172-31-4-188 ansible-practice]$
+
+if we add all the private or public ips into known_hosts file this issue will not come.
+this known_hosts file should be present in ~/.ssh/known_hosts
+
+Add the private Ip to the known_hosts file using this command:
+ssh-keyscan -H <172.31.8.2> >> ~/.ssh/known_hosts
+ssh-keyscan -H <172.31.12.133> >> ~/.ssh/known_hosts
+ssh-keyscan -H <172.31.4.154> >> ~/.ssh/known_hosts
+
+theere is an other way to handle this, we can disable the fingerprint itself:
+[defaults]
+host_key_checking = False
+
+if we set the above command; it will not ask for fingerprint
+
+in ansible.cfg
+[defaults]
+host_key_checking = False
+
+we can create this ansible.cfg in this location: /etc/ansible/
+
+
+Ansible configuration File --> ansible.cfg
+Ansible will use this ansible.cfg file to manage its default configuration settings.
+
+Default configuration file locations priority based?
+1. ANSIBLE_CONFIG --> environment variable.
+2. anisble.cfg in the present working directory.
+3. ~/.ansible.cfg in user's home directory.
+4. /etc/ansible/ansible.cfg --> system-wide configuration
+
+cd ~/ansible-practice
+vi ansible.cfg
+
+what we kept in the ansible.cfg?
+[defaults]
+inventory = ./inventory.ini
+host_key_checking = False
+
+ansible load_balancers -m ping
+pong from each load_balancers IP
+
+now we are moving ahead to run the commands on the managed host machines from ansible control node
+Last login: Thu Dec 24 04:03:51 2026 from 49.43.234.16
+[ec2-user@ip-172-31-4-188 ~]$ ansible load_balancers -m ping
+[WARNING]: No inventory was parsed, only implicit localhost is available
+[WARNING]: provided hosts list is empty, only localhost is available. Note that the implicit localhost does not match 'all'
+[WARNING]: Could not match supplied host pattern, ignoring: load_balancers
+[ec2-user@ip-172-31-4-188 ~]$ pwd
+/home/ec2-user
+[ec2-user@ip-172-31-4-188 ~]$ ls
+ansible-practice
+[ec2-user@ip-172-31-4-188 ~]$ cd ansible-practice/
+[ec2-user@ip-172-31-4-188 ansible-practice]$ ansible load_balancers -m ping
+[WARNING]: Platform linux on host managednode1 is using the discovered Python interpreter at /usr/bin/python3.9, but future installation of another Python interpreter could change the
+meaning of that path. See https://docs.ansible.com/ansible-core/2.15/reference_appendices/interpreter_discovery.html for more information.
+managednode1 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.9"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[WARNING]: Platform linux on host managednode3 is using the discovered Python interpreter at /usr/bin/python3.9, but future installation of another Python interpreter could change the
+meaning of that path. See https://docs.ansible.com/ansible-core/2.15/reference_appendices/interpreter_discovery.html for more information.
+managednode3 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.9"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[WARNING]: Platform linux on host managednode2 is using the discovered Python interpreter at /usr/bin/python3.9, but future installation of another Python interpreter could change the
+meaning of that path. See https://docs.ansible.com/ansible-core/2.15/reference_appendices/interpreter_discovery.html for more information.
+managednode2 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.9"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[ec2-user@ip-172-31-4-188 ansible-practice]$ ansible load_balancers -m command -a "hostname"
+[WARNING]: Platform linux on host managednode1 is using the discovered Python interpreter at /usr/bin/python3.9, but future installation of another Python interpreter could change the
+meaning of that path. See https://docs.ansible.com/ansible-core/2.15/reference_appendices/interpreter_discovery.html for more information.
+managednode1 | CHANGED | rc=0 >>
+ip-172-31-8-2.ec2.internal
+[WARNING]: Platform linux on host managednode3 is using the discovered Python interpreter at /usr/bin/python3.9, but future installation of another Python interpreter could change the
+meaning of that path. See https://docs.ansible.com/ansible-core/2.15/reference_appendices/interpreter_discovery.html for more information.
+managednode3 | CHANGED | rc=0 >>
+ip-172-31-4-154.ec2.internal
+[WARNING]: Platform linux on host managednode2 is using the discovered Python interpreter at /usr/bin/python3.9, but future installation of another Python interpreter could change the
+meaning of that path. See https://docs.ansible.com/ansible-core/2.15/reference_appendices/interpreter_discovery.html for more information.
+managednode2 | CHANGED | rc=0 >>
+ip-172-31-12-133.ec2.internal
+[ec2-user@ip-172-31-4-188 ansible-practice]$
+
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$ PLAY BOOK $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+till now ad -hoc commands are run from the terminal like below:
+ansible load_balancers -m ping
+ansible load_balancers -m command -a "hostname -I"
+
+Imagine you have to execute some 10 different tasks across 5000 ips. Running the individual commands will take so much time and may prone to errors. It is very difficult to manage.
+
+So, Ansible playbook solves this problem:
+A Playbook is a YAML file containing a sequence of tasks that Ansible executes against specified managed nodes.
+
+Playbook --> The complete YAML file (.yml).
+PLAY --> Define which hosts to target and how to execute. how to use inventory file.
+Tasks --> Individual operations to perform.
+Modules --> Ansible tools that perform the operations.
+
+[ec2-user@ip-172-31-4-188 ansible-practice]$ cat first_playbook.yml
+---
+- name: My First Ansible Playbook
+  hosts: load_balancers
+  become: false
+
+  tasks:
+   - name: Check server hostname
+     ansible.builtin.command: hostname
+     register: server_hostname
+
+   - name: Display Server hostname
+     ansible.builtin.debug:
+       msg: "Server hostname is {{ server_hostname.stdout }}"
+
+[ec2-user@ip-172-31-4-188 ansible-practice]$
+
+[ec2-user@ip-172-31-4-188 ansible-practice]$ vi first_playbook.yml
+[ec2-user@ip-172-31-4-188 ansible-practice]$ ansible-playbook first_playbook.yml --syntax-check
+
+playbook: first_playbook.yml
+[ec2-user@ip-172-31-4-188 ansible-practice]$
+
+
+[ec2-user@ip-172-31-4-188 ansible-practice]$ ansible-playbook first_playbook.yml
+
+PLAY [My First Ansible Playbook] **************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ************************************************************************************************************************************************************************
+[WARNING]: Platform linux on host managednode2 is using the discovered Python interpreter at /usr/bin/python3.9, but future installation of another Python interpreter could change the
+meaning of that path. See https://docs.ansible.com/ansible-core/2.15/reference_appendices/interpreter_discovery.html for more information.
+ok: [managednode2]
+[WARNING]: Platform linux on host managednode3 is using the discovered Python interpreter at /usr/bin/python3.9, but future installation of another Python interpreter could change the
+meaning of that path. See https://docs.ansible.com/ansible-core/2.15/reference_appendices/interpreter_discovery.html for more information.
+ok: [managednode3]
+[WARNING]: Platform linux on host managednode1 is using the discovered Python interpreter at /usr/bin/python3.9, but future installation of another Python interpreter could change the
+meaning of that path. See https://docs.ansible.com/ansible-core/2.15/reference_appendices/interpreter_discovery.html for more information.
+ok: [managednode1]
+
+TASK [Check server hostname] ******************************************************************************************************************************************************************
+changed: [managednode2]
+changed: [managednode1]
+changed: [managednode3]
+
+TASK [Display Server hostname] ****************************************************************************************************************************************************************
+ok: [managednode1] => {
+    "msg": "Server hostname is ip-172-31-8-2.ec2.internal"
+}
+ok: [managednode2] => {
+    "msg": "Server hostname is ip-172-31-12-133.ec2.internal"
+}
+ok: [managednode3] => {
+    "msg": "Server hostname is ip-172-31-4-154.ec2.internal"
+}
+
+PLAY RECAP ************************************************************************************************************************************************************************************
+managednode1               : ok=3    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+managednode2               : ok=3    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+managednode3               : ok=3    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+
+
+       
+
+
+
+
+
+
+
+
+
+
